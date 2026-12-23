@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#111111" />
+  <title>Femelia Mart — Config.js Visual Studio (index2)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Automatically loads your existing config.js -->
+  <script src="./config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; background: #F4F5F7; color: #111111; }
+    .tab-btn { white-space: nowrap; }
+    .tab-btn.active { background: #111111; color: #FFFFFF; border-color: #111111; }
+    .card { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; }
+    .input { width: 100%; border: 1px solid #D1D5DB; border-radius: 10px; padding: 9px 12px; font-size: 13px; background: #FFFFFF; outline: none; transition: border-color .15s; }
+    .input:focus { border-color: #111111; }
+    .label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #6B7280; margin-bottom: 4px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 16px);
+      background: #111111; color: #FFFFFF; padding: 10px 18px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transition: all .2s ease; z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  </style>
+</head>
+<body class="pb-24">
+
+  <!-- Sticky Top Bar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-gray-200">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-black text-amber-400 grid place-items-center font-extrabold text-sm">FM</div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold leading-tight">Config.js Visual Studio</h1>
+          <p class="text-[11px] text-gray-500">Edit visually • Auto-loads existing <code>config.js</code></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <label class="cursor-pointer inline-flex items-center gap-1.5 border border-gray-300 bg-white hover:bg-gray-50 px-3 py-2 rounded-xl text-xs font-semibold">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i> Load config.js
+          <input id="importConfigFile" type="file" accept=".js,.json" class="hidden" />
+        </label>
+        <button id="copyConfigBtn" class="inline-flex items-center gap-1.5 border border-gray-300 bg-white hover:bg-gray-50 px-3 py-2 rounded-xl text-xs font-semibold">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Code
+        </button>
+        <button id="downloadConfigBtn" class="inline-flex items-center gap-1.5 bg-black hover:bg-gray-800 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-sm">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Download config.js
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 pb-2.5 flex gap-2 overflow-x-auto no-scrollbar">
+      <button class="tab-btn active border border-gray-300 px-3.5 py-1.5 rounded-full text-xs font-bold" data-tab="products">Products (<span id="count-products">0</span>)</button>
+      <button class="tab-btn border border-gray-300 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white" data-tab="videos">Videos (<span id="count-videos">0</span>)</button>
+      <button class="tab-btn border border-gray-300 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white" data-tab="marketplaces">Marketplaces (<span id="count-marketplaces">0</span>)</button>
+      <button class="tab-btn border border-gray-300 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white" data-tab="socials">Socials (<span id="count-socials">0</span>)</button>
+      <button class="tab-btn border border-gray-300 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white" data-tab="certifications">Quality / ISO (<span id="count-certifications">0</span>)</button>
+      <button class="tab-btn border border-gray-300 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white" data-tab="store">Store & Banners</button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 pt-5">
+    <!-- Note Banner -->
+    <div id="draftBanner" class="mb-4 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+      <span><strong>Tip:</strong> Gallery se image choose karne par wo <code>config.js</code> ke andar save ho jaati hai (no external upload needed), par file size bada ho sakta hai — best hai URL paste karo ya chhoti compressed image pick karo.</span>
+      <button id="resetToFileBtn" class="underline font-bold">Reset to original config.js</button>
+    </div>
+
+    <!-- Dynamic Tab Content -->
+    <div id="tabContent"></div>
+  </main>
+
+  <!-- Modal for Add/Edit Item -->
+  <div id="editorModal" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-xl rounded-t-2xl sm:rounded-2xl max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
+        <h2 id="modalTitle" class="font-extrabold text-sm sm:text-base">Edit Item</h2>
+        <button id="closeModalBtn" class="p-1.5 rounded-full hover:bg-gray-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="modalForm" class="p-5 overflow-y-auto space-y-3.5 flex-1"></form>
+      <div class="px-5 py-3.5 border-t border-gray-200 bg-gray-50 flex justify-end gap-2">
+        <button type="button" id="cancelModalBtn" class="border border-gray-300 bg-white px-4 py-2 rounded-xl text-xs font-bold">Cancel</button>
+        <button type="submit" form="modalForm" class="bg-black text-white px-5 py-2 rounded-xl text-xs font-bold">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const DRAFT_KEY = "femelia_config_studio_draft_v1";
+    let activeTab = "products";
+    let productSearch = "";
+    let productFilter = "All";
+    let modalSaveHandler = null;
+
+    // Embedded default config.js so index2.html works standalone even without external config.js
+    const DEFAULT_CONFIG = {
+      store: {
+        name: "Femelia Mart",
+        tagline: "Wholesale & Distribution",
+        whatsapp: "919054788900",
+        phones: ["+919054788900", "+917990030931"],
+        email: "femeliamart@gmail.com",
+        address: "Navi Masjid, 0, Savgadh, Lalpur, Himatnagar, Gujarat – 383001",
+        hours: "Mon – Fri: 10:00am – 6:00pm | Sunday: Closed",
+        mapUrl: "https://maps.google.com/maps?ll=23.605356,72.959533&z=17&t=m&hl=en&gl=IN&mapclient=embed&cid=12233320148675910903",
+        mapEmbed: "https://maps.google.com/maps?q=23.605356,72.959533&z=17&output=embed",
+        logo: "https://femeliamart.com/wp-content/uploads/2025/08/logo-1.webp",
+        logoFallback: "https://femeliamart.com/wp-content/uploads/2025/08/logo.png",
+        favicon: "https://femeliamart.com/wp-content/uploads/2025/08/logo-1.webp",
+        paymentIcons: "https://femeliamart.com/wp-content/uploads/2017/11/payment-icons.png",
+        orderPrefix: "FM-WS-2026"
+      },
+      socials: [
+        { name: "YouTube", url: "https://www.youtube.com/@femeliamart" },
+        { name: "Instagram", url: "https://www.instagram.com/femelia.care?cnvx=MWhzZm9rMmxuaXJobA==" },
+        { name: "FemeliaMart.in", url: "https://femeliamart.in" },
+        { name: "FemeliaMart.com", url: "https://femeliamart.com" }
+      ],
+      marketplaces: [
+        { name: "Amazon", url: "https://www.amazon.in/s?k=femelia", image: "https://femeliamart.com/wp-content/uploads/2026/02/Amazon_logo.svg-150x45.png" },
+        { name: "Flipkart", url: "https://www.flipkart.com/search?q=femelia", image: "https://femeliamart.com/wp-content/uploads/2026/02/flipkart-150x40.png" },
+        { name: "JioMart", url: "https://www.jiomart.com/search/femelia", image: "https://femeliamart.com/wp-content/uploads/2026/02/JioMart-150x53.jpg" },
+        { name: "Meesho", url: "https://www.meesho.com/search?q=femelia", image: "https://femeliamart.com/wp-content/uploads/2026/02/meesho-150x37.jpg" }
+      ],
+      certifications: [
+        { name: "MMS Certified", subtitle: "Quality Assurance", image: "mms.jpg" },
+        { name: "ISO 9001:2015", subtitle: "Certified Company", image: "iso.jpg" },
+        { name: "IAF", subtitle: "Multilateral Recognition", image: "iaf.jpg" },
+        { name: "EGAC Accredited", subtitle: "QMS CAB # 011804", image: "egac.jpg" }
+      ],
+      spotlights: {
+        cotton: "https://femeliamart.com/wp-content/uploads/2026/01/resize-cotton-dry-18045-720-x-180-px_1.jpg",
+        dry: "https://femeliamart.com/wp-content/uploads/2026/02/Dry-720-x-180-px.png"
+      },
+      videos: [
+        { id: "v1", tag: "Demo 01", title: "Maxi Cotton & Dry Comfort", type: "gif", aspect: "auto", src: "https://femeliamart.com/wp-content/uploads/2026/02/GIF-1.gif" },
+        { id: "v2", tag: "Demo 02", title: "Ultra Secure Absorption", type: "gif", aspect: "auto", src: "https://femeliamart.com/wp-content/uploads/2026/02/GIF-2.gif" },
+        { id: "v3", tag: "Demo 03", title: "Bamboo Hair Brush Overview", type: "gif", aspect: "auto", src: "https://femeliamart.com/wp-content/uploads/2026/02/GIF-3.gif" },
+        { id: "v4", tag: "Demo 04", title: "40-Pad Jumbo Bulk Pack", type: "gif", aspect: "auto", src: "https://femeliamart.com/wp-content/uploads/2026/02/GIF-4.gif" }
+      ],
+      products: [
+        { id: "1", category: "Sanitary Pads", series: "Maxi", name: "Femelia Maxi Cotton Sanitary Pads", size: "Regular (240mm)", packs: 7, unitLabel: "pad", mrp: 35, price: 25, variant: "Cotton", img: "https://femeliamart.com/wp-content/uploads/2025/09/7-2-350x412.jpg" },
+        { id: "2", category: "Sanitary Pads", series: "Maxi", name: "Femelia Maxi Dry Sanitary Pads", size: "Regular (240mm)", packs: 7, unitLabel: "pad", mrp: 35, price: 22, variant: "Dry", img: "https://femeliamart.com/wp-content/uploads/2025/09/16-350x412.jpg" },
+        { id: "3", category: "Sanitary Pads", series: "Maxi", name: "Femelia Maxi Cotton Sanitary Pads", size: "XL (280mm)", packs: 7, unitLabel: "pad", mrp: 45, price: 30, variant: "Cotton", img: "https://femeliamart.com/wp-content/uploads/2025/09/22-350x412.jpg" },
+        { id: "4", category: "Sanitary Pads", series: "Maxi", name: "Femelia Maxi Dry Sanitary Pads", size: "XL (280mm)", packs: 7, unitLabel: "pad", mrp: 45, price: 28, variant: "Dry", img: "https://femeliamart.com/wp-content/uploads/2025/09/24-350x412.jpg" },
+        { id: "5", category: "Sanitary Pads", series: "Maxi", name: "Femelia Maxi Jumbo Cotton Pads", size: "XXL (320mm)", packs: 20, unitLabel: "pad", mrp: 110, price: 105, variant: "Cotton", img: "https://femeliamart.com/wp-content/uploads/2025/09/28-350x412.jpg" },
+        { id: "6", category: "Sanitary Pads", series: "Maxi", name: "Femelia Maxi Dry Sanitary Pads", size: "XXL (320mm)", packs: 20, unitLabel: "pad", mrp: 110, price: 100, variant: "Dry", img: "https://femeliamart.com/wp-content/uploads/2025/09/36-1-350x412.jpg" },
+        { id: "7", category: "Sanitary Pads", series: "Maxi", name: "Femelia Maxi Jumbo Cotton Pads", size: "XXL (320mm)", packs: 30, unitLabel: "pad", mrp: 249, price: 180, variant: "Cotton", img: "https://femeliamart.com/wp-content/uploads/2025/09/7-2-595x700.jpg" },
+        { id: "8", category: "Sanitary Pads", series: "Maxi", name: "Femelia Maxi Jumbo Dry Pads", size: "XXL (320mm)", packs: 30, unitLabel: "pad", mrp: 249, price: 182, variant: "Dry", img: "https://femeliamart.com/wp-content/uploads/2025/09/16-595x700.jpg" },
+        { id: "9", category: "Sanitary Pads", series: "Maxi", name: "Jumbo Sanitary Pads Maxi Cotton", size: "XXL (320mm)", packs: 40, unitLabel: "pad", mrp: 399, price: 230, variant: "Cotton", badge: "Value Jumbo", img: "https://femeliamart.com/wp-content/uploads/2025/09/01-scaled.jpg" },
+        { id: "10", category: "Sanitary Pads", series: "Maxi", name: "Jumbo Sanitary Pads Maxi Drynet", size: "XXL (320mm)", packs: 40, unitLabel: "pad", mrp: 399, price: 225, variant: "Drynet", badge: "Best Value Bulk", img: "https://femeliamart.com/wp-content/uploads/2025/09/02-scaled.jpg" },
+        { id: "11", category: "Sanitary Pads", series: "Ultra Secure", name: "Femelia Ultra Secure Cotton Pads", size: "XL (280mm)", packs: 6, unitLabel: "pad", mrp: 46, price: 38, variant: "Cotton", img: "https://femeliamart.com/wp-content/uploads/2025/10/Thumbnail-Femelia_20251015_203702_0001-450x450.jpg" },
+        { id: "12", category: "Sanitary Pads", series: "Ultra Secure", name: "Femelia Ultra Secure Dry Pads", size: "XL (280mm)", packs: 6, unitLabel: "pad", mrp: 46, price: 35, variant: "Dry", img: "https://femeliamart.com/wp-content/uploads/2025/10/Thumbnail-Femelia_20251015_203702_0001-450x450.jpg" },
+        { id: "13", category: "Sanitary Pads", series: "Ultra Secure", name: "Femelia Ultra Secure Cotton Pads", size: "XL (280mm)", packs: 15, unitLabel: "pad", mrp: 175, price: 94, variant: "Cotton", img: "https://femeliamart.com/wp-content/uploads/2025/10/Thumbnail-Femelia_20251015_203702_0001-450x450.jpg" },
+        { id: "14", category: "Sanitary Pads", series: "Ultra Secure", name: "Femelia Ultra Secure Dry Pads", size: "XL (280mm)", packs: 15, unitLabel: "pad", mrp: 175, price: 90, variant: "Dry", img: "https://femeliamart.com/wp-content/uploads/2025/10/Thumbnail-Femelia_20251015_203702_0001-450x450.jpg" },
+        { id: "15", category: "Sanitary Pads", series: "Ultra Secure", name: "Femelia Ultra Secure Cotton Pads", size: "XXL (320mm)", packs: 6, unitLabel: "pad", mrp: 70, price: 50, variant: "Cotton", img: "https://femeliamart.com/wp-content/uploads/2025/10/Thumbnail-Femelia_20251015_203702_0001-450x450.jpg" },
+        { id: "16", category: "Sanitary Pads", series: "Ultra Secure", name: "Femelia Ultra Secure Dry Pads", size: "XXL (320mm)", packs: 6, unitLabel: "pad", mrp: 70, price: 47, variant: "Dry", img: "https://femeliamart.com/wp-content/uploads/2025/10/Thumbnail-Femelia_20251015_203702_0001-450x450.jpg" },
+        { id: "17", category: "Sanitary Pads", series: "Ultra Secure", name: "Femelia Ultra Secure Cotton Pads", size: "XXL (320mm)", packs: 15, unitLabel: "pad", mrp: 175, price: 99, variant: "Cotton", img: "https://femeliamart.com/wp-content/uploads/2025/10/Thumbnail-Femelia_20251015_203702_0001-450x450.jpg" },
+        { id: "18", category: "Sanitary Pads", series: "Ultra Secure", name: "Femelia Ultra Secure Dry Pads", size: "XXL (320mm)", packs: 15, unitLabel: "pad", mrp: 175, price: 95, variant: "Dry", img: "https://femeliamart.com/wp-content/uploads/2025/10/Thumbnail-Femelia_20251015_203702_0001-450x450.jpg" },
+        { id: "19", category: "Extras", series: "Bamboo", name: "Bamboo Hair Brush", spec: "Rounded wooden bristles, biodegradable", mrp: 615, price: 250, variant: "Bamboo", img: "https://femeliamart.com/wp-content/uploads/2025/09/Paddle-Comb-light-350x350.png" },
+        { id: "20", category: "Extras", series: "Bamboo", name: "Natural Wooden Paddle Hair Brush", spec: "Daily detangling", mrp: 600, price: 250, variant: "Bamboo", img: "https://femeliamart.com/wp-content/uploads/2025/09/Paddle-Comb-round-350x350.png" }
+      ]
+    };
+
+    function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+    function loadInitialConfig() {
+      try {
+        const saved = localStorage.getItem(DRAFT_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch {}
+      return clone(window.FEMELIA_CONFIG || DEFAULT_CONFIG);
+    }
+
+    let data = loadInitialConfig();
+
+    function saveDraft() {
+      try { localStorage.setItem(DRAFT_KEY, JSON.stringify(data)); } catch {}
+      updateCounts();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function updateCounts() {
+      document.getElementById("count-products").textContent = (data.products || []).length;
+      document.getElementById("count-videos").textContent = (data.videos || []).length;
+      document.getElementById("count-marketplaces").textContent = (data.marketplaces || []).length;
+      document.getElementById("count-socials").textContent = (data.socials || []).length;
+      document.getElementById("count-certifications").textContent = (data.certifications || []).length;
+    }
+
+    /* Generate clean config.js text */
+    function generateConfigJS() {
+      const header = `// =======================================================\n// FEMELIA MART — WHOLESALE & DISTRIBUTION CONFIG (config.js)\n// Generated with index2.html Visual Studio\n// =======================================================\n\nwindow.FEMELIA_CONFIG = `;
+      return header + JSON.stringify(data, null, 2) + ";\n";
+    }
+
+    function copyConfig() {
+      const text = generateConfigJS();
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); showToast("Updated config.js copied!"); } catch { showToast("Copy failed"); }
+      document.body.removeChild(ta);
+    }
+
+    function downloadConfig() {
+      const blob = new Blob([generateConfigJS()], { type: "application/javascript" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "config.js";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("config.js downloaded!");
+    }
+
+    /* Modal Helpers */
+    function openModal(title, fieldsHtml, onSave) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalForm").innerHTML = fieldsHtml;
+      modalSaveHandler = onSave;
+      const m = document.getElementById("editorModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+      wireGalleryPickers();
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      const m = document.getElementById("editorModal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+      modalSaveHandler = null;
+    }
+
+    function imagePickerField(name, label, value = "") {
+      const uid = "img_" + name + "_" + Math.random().toString(36).slice(2, 7);
+      return `
+        <div>
+          <label class="label">${label}</label>
+          <div class="flex gap-2 items-start">
+            <img id="prev_${uid}" src="${value || 'https://placehold.co/120x120/eee/999?text=No+Img'}" class="w-16 h-16 rounded-xl object-cover border border-gray-200 shrink-0 bg-gray-50" onerror="this.src='https://placehold.co/120x120/eee/999?text=Err'" />
+            <div class="flex-1 space-y-1.5">
+              <input name="${name}" id="inp_${uid}" class="input" placeholder="Paste https:// image URL or pick from gallery" value="${String(value || '').replace(/"/g, '&quot;')}" />
+              <label class="inline-flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 border border-gray-300 px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer">
+                <i data-lucide="image" class="w-3.5 h-3.5"></i> Choose from Gallery
+                <input type="file" accept="image/*" class="hidden gallery-picker" data-target="inp_${uid}" data-preview="prev_${uid}" />
+              </label>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function wireGalleryPickers() {
+      document.querySelectorAll(".gallery-picker").forEach(fileInp => {
+        fileInp.addEventListener("change", () => {
+          const file = fileInp.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = e => {
+            const target = document.getElementById(fileInp.dataset.target);
+            const prev = document.getElementById(fileInp.dataset.preview);
+            // Compress slightly on canvas if image is huge
+            const img = new Image();
+            img.onload = () => {
+              const maxW = 700;
+              let w = img.width, h = img.height;
+              if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+              const c = document.createElement("canvas");
+              c.width = w; c.height = h;
+              c.getContext("2d").drawImage(img, 0, 0, w, h);
+              const dataUrl = c.toDataURL("image/jpeg", 0.78);
+              target.value = dataUrl;
+              prev.src = dataUrl;
+              showToast("Image selected from gallery!");
+            };
+            img.src = e.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+
+      document.querySelectorAll("[id^='inp_img_']").forEach(inp => {
+        inp.addEventListener("input", () => {
+          const prev = document.getElementById(inp.id.replace("inp_", "prev_"));
+          if (prev && inp.value.trim()) prev.src = inp.value.trim();
+        });
+      });
+    }
+
+    /* Render Tabs */
+    function render() {
+      updateCounts();
+      const wrap = document.getElementById("tabContent");
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        const isAct = b.dataset.tab === activeTab;
+        b.classList.toggle("active", isAct);
+        b.classList.toggle("bg-white", !isAct);
+      });
+
+      if (activeTab === "products") renderProducts(wrap);
+      else if (activeTab === "videos") renderVideos(wrap);
+      else if (activeTab === "marketplaces") renderMarketplaces(wrap);
+      else if (activeTab === "socials") renderSocials(wrap);
+      else if (activeTab === "certifications") renderCertifications(wrap);
+      else if (activeTab === "store") renderStore(wrap);
+      lucide.createIcons();
+    }
+
+    /* --- PRODUCTS GRID --- */
+    function renderProducts(wrap) {
+      const q = productSearch.toLowerCase();
+      const list = (data.products || []).filter(p => {
+        if (productFilter !== "All" && p.category !== productFilter && p.series !== productFilter && p.variant !== productFilter) return false;
+        if (q && !`${p.id} ${p.name} ${p.series} ${p.variant} ${p.size || ""}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      wrap.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
+            <input id="pSearch" class="input max-w-xs" placeholder="Search SKU, name, XL, Cotton..." value="${productSearch}" />
+            <select id="pFilter" class="input w-auto">
+              ${["All","Sanitary Pads","Extras","Maxi","Ultra Secure","Cotton","Dry","Drynet","Bamboo"].map(f => `<option ${productFilter===f?'selected':''}>${f}</option>`).join("")}
+            </select>
+          </div>
+          <button id="addProdBtn" class="bg-black text-white px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add Product
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+          ${list.map(p => `
+            <div class="card overflow-hidden flex flex-col">
+              <div class="aspect-square bg-gray-100 relative overflow-hidden">
+                <img src="${p.img || 'https://placehold.co/300x300/eee/999?text=No+Image'}" alt="${p.name}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/300x300/eee/999?text=Err'" />
+                <span class="absolute top-2 left-2 bg-black/80 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">#${p.id}</span>
+                ${p.badge ? `<span class="absolute top-2 right-2 bg-amber-400 text-black text-[9px] font-extrabold px-2 py-0.5 rounded-md uppercase">${p.badge}</span>` : ""}
+              </div>
+              <div class="p-3 flex-1 flex flex-col justify-between gap-2">
+                <div>
+                  <p class="text-[10px] font-bold uppercase text-teal-700">${p.series || p.category} • ${p.variant || ""}</p>
+                  <h3 class="text-xs sm:text-sm font-bold leading-snug line-clamp-2 mt-0.5">${p.name}</h3>
+                  <p class="text-[11px] text-gray-500 mt-0.5">${p.packs ? `${p.size || ""} • ${p.packs}p` : (p.spec || "")}</p>
+                </div>
+                <div>
+                  <div class="flex items-baseline gap-1.5 mb-2">
+                    <span class="font-extrabold text-sm">₹${p.price}</span>
+                    <del class="text-[11px] text-gray-400">₹${p.mrp}</del>
+                  </div>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button data-edit-prod="${p.id}" class="border border-gray-300 hover:bg-gray-50 py-1.5 rounded-lg text-[11px] font-bold">Edit</button>
+                    <button data-del-prod="${p.id}" class="border border-red-200 text-red-600 hover:bg-red-50 py-1.5 rounded-lg text-[11px] font-bold">Delete</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+
+      document.getElementById("pSearch").oninput = e => { productSearch = e.target.value; renderProducts(wrap); document.getElementById("pSearch").focus(); };
+      document.getElementById("pFilter").onchange = e => { productFilter = e.target.value; renderProducts(wrap); };
+      document.getElementById("addProdBtn").onclick = () => openProductModal(null);
+      wrap.querySelectorAll("[data-edit-prod]").forEach(b => b.onclick = () => openProductModal(data.products.find(x => String(x.id) === b.dataset.editProd)));
+      wrap.querySelectorAll("[data-del-prod]").forEach(b => b.onclick = () => {
+        data.products = data.products.filter(x => String(x.id) !== b.dataset.delProd);
+        saveDraft(); render(); showToast("Product deleted");
+      });
+    }
+
+    function openProductModal(p) {
+      const isNew = !p;
+      const nextId = String((Math.max(0, ...(data.products || []).map(x => Number(x.id) || 0)) + 1));
+      const item = p || { id: nextId, category: "Sanitary Pads", series: "Maxi", name: "", size: "XL (280mm)", packs: 7, unitLabel: "pad", mrp: "", price: "", variant: "Cotton", badge: "", spec: "", img: "" };
+      openModal(isNew ? "Add New Product" : `Edit Product #${item.id}`, `
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="label">SKU ID</label><input name="id" class="input" required value="${item.id}" /></div>
+          <div><label class="label">Category</label>
+            <select name="category" class="input">
+              <option value="Sanitary Pads" ${item.category==="Sanitary Pads"?"selected":""}>Sanitary Pads</option>
+              <option value="Extras" ${item.category==="Extras"?"selected":""}>Extras</option>
+            </select>
+          </div>
+        </div>
+        <div><label class="label">Product Name</label><input name="name" class="input" required value="${(item.name||"").replace(/"/g,'&quot;')}" /></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="label">Series (Maxi / Ultra Secure / Bamboo)</label><input name="series" class="input" value="${item.series||""}" /></div>
+          <div><label class="label">Variant (Cotton / Dry / Drynet / Bamboo)</label><input name="variant" class="input" value="${item.variant||""}" /></div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div><label class="label">Size</label><input name="size" class="input" placeholder="XL (280mm)" value="${item.size||""}" /></div>
+          <div><label class="label">Pads / Pack</label><input name="packs" type="number" class="input" value="${item.packs||""}" /></div>
+          <div><label class="label">Badge</label><input name="badge" class="input" placeholder="Optional" value="${item.badge||""}" /></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="label">MRP (₹)</label><input name="mrp" type="number" class="input" required value="${item.mrp}" /></div>
+          <div><label class="label">Wholesale Price (₹)</label><input name="price" type="number" class="input" required value="${item.price}" /></div>
+        </div>
+        <div><label class="label">Spec (for Extras / Brushes)</label><input name="spec" class="input" placeholder="Optional short description" value="${item.spec||""}" /></div>
+        ${imagePickerField("img", "Product Image (Gallery ya URL)", item.img)}
+      `, fd => {
+        const obj = {
+          id: fd.get("id").trim(),
+          category: fd.get("category"),
+          series: fd.get("series").trim(),
+          name: fd.get("name").trim(),
+          size: fd.get("size").trim() || undefined,
+          packs: fd.get("packs") ? Number(fd.get("packs")) : undefined,
+          unitLabel: fd.get("category") === "Sanitary Pads" ? "pad" : undefined,
+          mrp: Number(fd.get("mrp")),
+          price: Number(fd.get("price")),
+          variant: fd.get("variant").trim(),
+          badge: fd.get("badge").trim() || undefined,
+          spec: fd.get("spec").trim() || undefined,
+          img: fd.get("img").trim()
+        };
+        if (isNew) data.products.push(obj);
+        else {
+          const idx = data.products.findIndex(x => String(x.id) === String(p.id));
+          if (idx > -1) data.products[idx] = obj;
+        }
+        saveDraft(); closeModal(); render(); showToast(isNew ? "Product added!" : "Product updated!");
+      });
+    }
+
+    /* --- VIDEOS --- */
+    function renderVideos(wrap) {
+      wrap.innerHTML = `
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="font-extrabold text-base">Videos & Product Demos</h2>
+          <button id="addVidBtn" class="bg-black text-white px-4 py-2 rounded-xl text-xs font-bold">+ Add Video</button>
+        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          ${(data.videos||[]).map((v, i) => `
+            <div class="card p-3 flex flex-col justify-between gap-2">
+              <div>
+                <div class="aspect-video bg-gray-100 rounded-lg overflow-hidden mb-2 flex items-center justify-center text-xs text-gray-500">
+                  ${v.type === "gif" ? `<img src="${v.src}" class="w-full h-full object-cover" />` : `<span class="font-bold uppercase">${v.type}</span>`}
+                </div>
+                <span class="text-[10px] font-bold uppercase text-amber-600">${v.tag || "Demo"}</span>
+                <h3 class="font-bold text-sm">${v.title}</h3>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button data-edit-v="${i}" class="border py-1.5 rounded-lg text-xs font-bold">Edit</button>
+                <button data-del-v="${i}" class="border border-red-200 text-red-600 py-1.5 rounded-lg text-xs font-bold">Delete</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>`;
+      document.getElementById("addVidBtn").onclick = () => openVideoModal(null, -1);
+      wrap.querySelectorAll("[data-edit-v]").forEach(b => b.onclick = () => openVideoModal(data.videos[b.dataset.editV], Number(b.dataset.editV)));
+      wrap.querySelectorAll("[data-del-v]").forEach(b => b.onclick = () => { data.videos.splice(Number(b.dataset.delV), 1); saveDraft(); render(); showToast("Video deleted"); });
+    }
+
+    function openVideoModal(v, idx) {
+      const item = v || { id: "v" + Date.now(), tag: "Demo", title: "", type: "gif", aspect: "auto", src: "" };
+      openModal(idx < 0 ? "Add Video" : "Edit Video", `
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="label">Tag</label><input name="tag" class="input" value="${item.tag||""}" /></div>
+          <div><label class="label">Type</label>
+            <select name="type" class="input">
+              <option value="gif" ${item.type==="gif"?"selected":""}>GIF</option>
+              <option value="mp4" ${item.type==="mp4"?"selected":""}>MP4 Video</option>
+              <option value="youtube" ${item.type==="youtube"?"selected":""}>YouTube ID</option>
+            </select>
+          </div>
+        </div>
+        <div><label class="label">Title</label><input name="title" class="input" required value="${item.title||""}" /></div>
+        <div><label class="label">URL / YouTube Video ID</label><input name="src" class="input" required value="${item.src||""}" /></div>
+      `, fd => {
+        const obj = { id: item.id, tag: fd.get("tag").trim(), title: fd.get("title").trim(), type: fd.get("type"), aspect: "auto", src: fd.get("src").trim() };
+        if (idx < 0) data.videos.push(obj); else data.videos[idx] = obj;
+        saveDraft(); closeModal(); render(); showToast("Video saved!");
+      });
+    }
+
+    /* --- MARKETPLACES --- */
+    function renderMarketplaces(wrap) {
+      wrap.innerHTML = `
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="font-extrabold text-base">Marketplaces (Amazon, Flipkart, Myntra...)</h2>
+          <button id="addMpBtn" class="bg-black text-white px-4 py-2 rounded-xl text-xs font-bold">+ Add Marketplace</button>
+        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          ${(data.marketplaces||[]).map((m, i) => `
+            <div class="card p-4 flex flex-col justify-between gap-3">
+              <div class="text-center">
+                <div class="h-12 flex items-center justify-center mb-2"><img src="${m.image}" class="max-h-10 object-contain" /></div>
+                <h3 class="font-bold text-sm">${m.name}</h3>
+                <p class="text-[11px] text-gray-500 truncate">${m.url || ""}</p>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button data-edit-m="${i}" class="border py-1.5 rounded-lg text-xs font-bold">Edit</button>
+                <button data-del-m="${i}" class="border border-red-200 text-red-600 py-1.5 rounded-lg text-xs font-bold">Delete</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>`;
+      document.getElementById("addMpBtn").onclick = () => openMpModal(null, -1);
+      wrap.querySelectorAll("[data-edit-m]").forEach(b => b.onclick = () => openMpModal(data.marketplaces[b.dataset.editM], Number(b.dataset.editM)));
+      wrap.querySelectorAll("[data-del-m]").forEach(b => b.onclick = () => { data.marketplaces.splice(Number(b.dataset.delM), 1); saveDraft(); render(); showToast("Deleted"); });
+    }
+
+    function openMpModal(m, idx) {
+      const item = m || { name: "", url: "", image: "" };
+      openModal(idx < 0 ? "Add Marketplace" : "Edit Marketplace", `
+        <div><label class="label">Name</label><input name="name" class="input" required value="${item.name||""}" /></div>
+        <div><label class="label">Store / Search URL</label><input name="url" class="input" value="${item.url||""}" /></div>
+        ${imagePickerField("image", "Logo Image", item.image)}
+      `, fd => {
+        const obj = { name: fd.get("name").trim(), url: fd.get("url").trim(), image: fd.get("image").trim() };
+        if (idx < 0) data.marketplaces.push(obj); else data.marketplaces[idx] = obj;
+        saveDraft(); closeModal(); render(); showToast("Marketplace saved!");
+      });
+    }
+
+    /* --- SOCIALS --- */
+    function renderSocials(wrap) {
+      wrap.innerHTML = `
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="font-extrabold text-base">Social & Website Links</h2>
+          <button id="addSocBtn" class="bg-black text-white px-4 py-2 rounded-xl text-xs font-bold">+ Add Link</button>
+        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          ${(data.socials||[]).map((s, i) => `
+            <div class="card p-4 flex items-center justify-between gap-2">
+              <div class="min-w-0"><h3 class="font-bold text-sm">${s.name}</h3><p class="text-[11px] text-gray-500 truncate">${s.url}</p></div>
+              <div class="flex gap-1.5 shrink-0">
+                <button data-edit-s="${i}" class="border px-3 py-1.5 rounded-lg text-xs font-bold">Edit</button>
+                <button data-del-s="${i}" class="border border-red-200 text-red-600 px-3 py-1.5 rounded-lg text-xs font-bold">Del</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>`;
+      document.getElementById("addSocBtn").onclick = () => openSocModal(null, -1);
+      wrap.querySelectorAll("[data-edit-s]").forEach(b => b.onclick = () => openSocModal(data.socials[b.dataset.editS], Number(b.dataset.editS)));
+      wrap.querySelectorAll("[data-del-s]").forEach(b => b.onclick = () => { data.socials.splice(Number(b.dataset.delS), 1); saveDraft(); render(); showToast("Deleted"); });
+    }
+
+    function openSocModal(s, idx) {
+      const item = s || { name: "", url: "" };
+      openModal(idx < 0 ? "Add Link" : "Edit Link", `
+        <div><label class="label">Button Name</label><input name="name" class="input" required value="${item.name||""}" /></div>
+        <div><label class="label">URL (https://...)</label><input name="url" class="input" required value="${item.url||""}" /></div>
+      `, fd => {
+        const obj = { name: fd.get("name").trim(), url: fd.get("url").trim() };
+        if (idx < 0) data.socials.push(obj); else data.socials[idx] = obj;
+        saveDraft(); closeModal(); render(); showToast("Link saved!");
+      });
+    }
+
+    /* --- CERTIFICATIONS / QUALITY --- */
+    function renderCertifications(wrap) {
+      wrap.innerHTML = `
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="font-extrabold text-base">Quality & Certifications (ISO, etc.)</h2>
+          <button id="addCertBtn" class="bg-black text-white px-4 py-2 rounded-xl text-xs font-bold">+ Add Quality Badge</button>
+        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          ${(data.certifications||[]).map((c, i) => `
+            <div class="card p-4 text-center flex flex-col justify-between gap-2">
+              <div>
+                <div class="h-16 flex items-center justify-center mb-2"><img src="${c.image}" class="max-h-14 object-contain" onerror="this.style.opacity='.2'" /></div>
+                <h3 class="font-bold text-sm">${c.name}</h3>
+                <p class="text-[11px] text-gray-500">${c.subtitle || ""}</p>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button data-edit-c="${i}" class="border py-1.5 rounded-lg text-xs font-bold">Edit</button>
+                <button data-del-c="${i}" class="border border-red-200 text-red-600 py-1.5 rounded-lg text-xs font-bold">Delete</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>`;
+      document.getElementById("addCertBtn").onclick = () => openCertModal(null, -1);
+      wrap.querySelectorAll("[data-edit-c]").forEach(b => b.onclick = () => openCertModal(data.certifications[b.dataset.editC], Number(b.dataset.editC)));
+      wrap.querySelectorAll("[data-del-c]").forEach(b => b.onclick = () => { data.certifications.splice(Number(b.dataset.delC), 1); saveDraft(); render(); showToast("Deleted"); });
+    }
+
+    function openCertModal(c, idx) {
+      const item = c || { name: "", subtitle: "", image: "" };
+      openModal(idx < 0 ? "Add Quality Badge" : "Edit Quality Badge", `
+        <div><label class="label">Badge Name (e.g. ISO 9001:2015)</label><input name="name" class="input" required value="${item.name||""}" /></div>
+        <div><label class="label">Subtitle</label><input name="subtitle" class="input" value="${item.subtitle||""}" /></div>
+        ${imagePickerField("image", "Logo / Badge Image", item.image)}
+      `, fd => {
+        const obj = { name: fd.get("name").trim(), subtitle: fd.get("subtitle").trim(), image: fd.get("image").trim() };
+        if (idx < 0) data.certifications.push(obj); else data.certifications[idx] = obj;
+        saveDraft(); closeModal(); render(); showToast("Badge saved!");
+      });
+    }
+
+    /* --- STORE & BANNERS --- */
+    function renderStore(wrap) {
+      const s = data.store || {};
+      const sp = data.spotlights || {};
+      wrap.innerHTML = `
+        <form id="storeForm" class="card p-5 space-y-4 max-w-3xl">
+          <h2 class="font-extrabold text-base border-b pb-2">Store Details & Spotlight Banners</h2>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div><label class="label">Store Name</label><input name="name" class="input" value="${s.name||""}" /></div>
+            <div><label class="label">Tagline</label><input name="tagline" class="input" value="${s.tagline||""}" /></div>
+            <div><label class="label">WhatsApp Number (91...)</label><input name="whatsapp" class="input" value="${s.whatsapp||""}" /></div>
+            <div><label class="label">Email</label><input name="email" class="input" value="${s.email||""}" /></div>
+          </div>
+          <div><label class="label">Address</label><input name="address" class="input" value="${s.address||""}" /></div>
+          <div><label class="label">Hours</label><input name="hours" class="input" value="${s.hours||""}" /></div>
+          ${imagePickerField("cotton", "Cotton Soft Banner", sp.cotton)}
+          ${imagePickerField("dry", "Instant Dry Banner", sp.dry)}
+          <button type="submit" class="bg-black text-white px-5 py-2.5 rounded-xl text-xs font-bold">Save Store Settings</button>
+        </form>`;
+      wireGalleryPickers();
+      document.getElementById("storeForm").onsubmit = e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        data.store = { ...data.store, name: fd.get("name"), tagline: fd.get("tagline"), whatsapp: fd.get("whatsapp"), email: fd.get("email"), address: fd.get("address"), hours: fd.get("hours") };
+        data.spotlights = { cotton: fd.get("cotton"), dry: fd.get("dry") };
+        saveDraft(); showToast("Store & Banners saved!");
+      };
+    }
+
+    /* Events */
+    document.querySelectorAll(".tab-btn").forEach(b => b.onclick = () => { activeTab = b.dataset.tab; render(); });
+    document.getElementById("closeModalBtn").onclick = closeModal;
+    document.getElementById("cancelModalBtn").onclick = closeModal;
+    document.getElementById("modalForm").onsubmit = e => { e.preventDefault(); if (modalSaveHandler) modalSaveHandler(new FormData(e.target)); };
+    document.getElementById("copyConfigBtn").onclick = copyConfig;
+    document.getElementById("downloadConfigBtn").onclick = downloadConfig;
+    document.getElementById("resetToFileBtn").onclick = () => {
+      localStorage.removeItem(DRAFT_KEY);
+      data = clone(window.FEMELIA_CONFIG || DEFAULT_CONFIG);
+      render();
+      showToast("Reset to default config.js");
+    };
+    document.getElementById("importConfigFile").onchange = e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const text = r.result;
+          const match = text.match(/window\.FEMELIA_CONFIG\s*=\s*(\{[\s\S]*\})\s*;?/);
+          const parsed = match ? eval("(" + match[1] + ")") : JSON.parse(text);
+          data = parsed;
+          saveDraft();
+          render();
+          showToast("Loaded config.js file!");
+        } catch {
+          showToast("Invalid config.js format");
+        }
+      };
+      r.readAsText(f);
+    };
+
+    render();
+  </script>
+</body>
+</html>
